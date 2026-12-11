@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#6b4be8">
+  <title>Ripple — a second look, with context</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%236b4be8'/%3E%3Ccircle cx='20' cy='20' r='11' fill='none' stroke='white' stroke-width='2'/%3E%3Ccircle cx='20' cy='20' r='5' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/app.css">
+  <script defer src="/static/vendor/cytoscape.min.js"></script>
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+<svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5M6 7a7 7 0 0 1 12-1l2 3M4 15l2 3a7 7 0 0 0 12-1"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="m10 14 4-4M8 16l-2 2a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0m4 8a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2" transform="translate(2 0) scale(.85 1)"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></symbol>
+</svg>
+<header class="topbar">
+  <a class="brand" href="/" aria-label="Ripple home"><span class="brand-mark"><span></span></span>ripple<span class="brand-dot">.</span></a>
+  <div class="workspace-label"><span class="workspace-icon">P</span><span>Product planning <span class="muted">/</span> <b>Local workspace</b></span></div>
+  <span class="local-indicator"><span></span> Saved on this device</span>
+</header>
+<main>
+  <section class="page-heading">
+    <div><p class="eyebrow">CONTEXT THAT STAYS CONNECTED</p><h1>Give every decision a second look.</h1><p class="subtitle">When information changes, follow the ripple to what needs your attention.</p></div>
+    <div class="heading-actions"><button id="import-project" class="button secondary">Import JSON</button><button id="refresh" class="button secondary" title="Refresh workspace"><svg class="icon"><use href="#i-refresh"/></svg>Refresh</button><button id="new-item" class="button primary"><svg class="icon"><use href="#i-plus"/></svg>New item</button></div>
+  </section>
+  <div id="error-banner" class="error-banner" role="alert" hidden></div>
+  <section class="summary-bar" aria-label="Workspace summary">
+    <div><span class="summary-number" id="item-count">—</span><span>connected items</span></div>
+    <div><span class="summary-number" id="link-count">—</span><span>dependencies</span></div>
+    <button id="queue-shortcut"><span class="summary-number amber" id="review-count">—</span><span>need a second look</span><svg class="icon"><use href="#i-arrow"/></svg></button>
+    <span class="summary-note">A change is a reason to review.<br>It doesn’t mean a decision is wrong.</span>
+  </section>
+  <section id="demo-hint" class="demo-hint" hidden><span class="demo-spark">✧</span><div><b>Small change. Visible ripple.</b><span>This example uses fictional provider data. Try reducing the free-tier limit to 1,000 requests.</span></div><button id="try-change" class="text-button">Edit the source <svg class="icon"><use href="#i-arrow"/></svg></button></section>
+  <div class="workspace-grid">
+    <aside class="panel items-panel" aria-label="Workspace items">
+      <div class="panel-heading"><h2>Your items <span id="list-count" class="count-pill">0</span></h2><span class="small muted">01</span></div>
+      <label class="search"><svg class="icon"><use href="#i-search"/></svg><input id="search" placeholder="Find an item…" aria-label="Find an item" type="search"></label>
+      <div id="item-list" class="item-list"><p class="empty-note">Loading your workspace…</p></div>
+      <div class="sidebar-footer"><span class="tiny-dot"></span> Four types. One connected story.</div>
+    </aside>
+    <section class="center-column">
+      <section class="panel graph-panel" aria-labelledby="graph-title">
+        <div class="panel-heading"><div><h2 id="graph-title">The dependency map</h2><p class="panel-description">Every arrow points to an item’s basis.</p></div><button id="fit-graph" class="icon-button" aria-label="Fit graph to view" title="Fit graph to view"><svg class="icon"><use href="#i-fit"/></svg></button></div>
+        <div class="graph-toolbar"><div class="segmented" aria-label="Graph filter"><button class="active" id="show-all" aria-pressed="true">All items</button><button id="show-affected" aria-pressed="false">Review context</button></div><span id="graph-note" class="small muted">Drag to explore · scroll to zoom</span></div>
+        <div class="graph-wrap"><div id="graph" role="img" aria-label="Interactive dependency graph. Use the item list to select nodes with a keyboard."></div><div id="graph-empty" class="graph-empty" hidden></div></div>
+        <div class="graph-footer"><div class="legend"><span><i class="type-dot source"></i>Source</span><span><i class="type-dot assumption"></i>Assumption</span><span><i class="type-dot decision"></i>Decision</span><span><i class="type-dot task"></i>Task</span></div><span class="review-legend"><i></i>Needs review</span></div>
+      </section>
+      <section id="queue-section" class="panel queue-panel" aria-labelledby="queue-title">
+        <div class="panel-heading"><div><h2 id="queue-title">A second look <span id="queue-count" class="count-pill">0</span></h2><p class="panel-description">Review the foundations first, then the decisions built on them.</p></div><span class="small muted">02</span></div>
+        <div id="review-queue"><div class="empty-state"><span class="empty-check">✓</span><b>Everything is up to date</b><p>Changes to connected information will appear here.</p></div></div>
+      </section>
+    </section>
+    <aside class="panel detail-panel" aria-label="Selected item"><div id="detail"><div class="empty-state"><b>A little context goes a long way.</b><p>Select an item to explore its content and connections.</p></div></div></aside>
+  </div>
+  <footer class="page-footer"><span>Ripple <span class="muted">/</span> Know what your decisions depend on.</span><span>Local-first · Powered by Relate</span></footer>
+</main>
+<dialog id="create-dialog"><form id="create-form"><div class="dialog-heading"><div><p class="eyebrow">BUILD YOUR CONTEXT</p><h2>Add a connected item</h2></div><button type="button" class="icon-button" id="close-dialog" aria-label="Close new item dialog"><svg class="icon"><use href="#i-close"/></svg></button></div><label>Item type<select name="kind"><option>Source</option><option>Assumption</option><option>Decision</option><option>Task</option></select></label><label>Title<input name="title" required maxlength="200" placeholder="What should your team know?"></label><label>Content<textarea name="content" required maxlength="20000" rows="5" placeholder="Add the information or reasoning behind this item."></textarea></label><p id="create-error" class="inline-error" role="alert"></p><div class="dialog-footer"><button type="button" id="cancel-create" class="button secondary">Cancel</button><button type="submit" class="button primary">Create item</button></div></form></dialog>
+<dialog id="import-dialog" aria-labelledby="import-title"><form id="import-form">
+  <div class="dialog-heading"><div><p class="eyebrow">BRING YOUR OWN CONTEXT</p><h2 id="import-title">Import a project</h2></div><button type="button" class="icon-button" id="close-import" aria-label="Close import dialog"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <p class="import-intro">Choose a JSON file. We’ll check every item and dependency before changing anything.</p>
+  <label>Project file <span class="muted">· UTF-8 JSON, up to 1 MiB</span><input id="import-file" type="file" accept=".json,application/json" required></label>
+  <div class="import-tools"><a href="/api/import/example" download="ripple-project.json" class="text-button">Download an example</a><button type="button" id="validate-import" class="text-button" disabled>Check file again</button></div>
+  <p id="import-progress" class="form-note" role="status" hidden>Checking file…</p>
+  <p id="import-error" class="inline-error" role="alert"></p>
+  <div id="import-preview" class="import-preview" hidden></div>
+  <label id="replace-label" class="replace-confirm" hidden><input id="confirm-replace" type="checkbox"><span>Replace the current workspace, including its change and review history. This cannot be undone in the app.</span></label>
+  <p class="form-note">The file supplies a new baseline: revisions start at 1 with an empty review queue. It does not restore previous history.</p>
+  <div class="dialog-footer"><button type="button" id="cancel-import" class="button secondary">Cancel</button><button type="submit" id="commit-import" class="button primary" disabled>Import project</button></div>
+</form></dialog>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

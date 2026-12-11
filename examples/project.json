@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "items": [
+    {
+      "id": "api-limits",
+      "kind": "Source",
+      "title": "Provider free-tier limits",
+      "content": "Fictional example: the free tier allows 10000 requests per month."
+    },
+    {
+      "id": "provider-choice",
+      "kind": "Decision",
+      "title": "Choose the pilot provider",
+      "content": "Use the free tier while pilot demand stays within its allowance."
+    },
+    {
+      "id": "build-client",
+      "kind": "Task",
+      "title": "Build the provider client",
+      "content": "Implement the integration for the selected provider."
+    }
+  ],
+  "dependencies": [
+    {"dependent_id": "provider-choice", "basis_id": "api-limits"},
+    {"dependent_id": "build-client", "basis_id": "provider-choice"}
+  ]
+}
