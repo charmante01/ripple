@@ -10,6 +10,10 @@ and a review queue with individual reasons and explanation paths. No API key is
 needed. Import your own graph from a validated JSON file, with a preview and
 explicit confirmation before replacing existing data.
 
+![Ripple workspace showing 7 affected items in the review queue and a highlighted dependency path after changing the free-tier limit](docs/screenshots/ripple-review.png)
+
+*Captured from the local demo workspace after changing **Pricing & free-tier limits** from 10,000 to 1,000 requests/month and tracing why **Use Provider A** needs review.*
+
 ## Run the app
 
 Requires Python 3.12 for the tested configuration (Windows, `relate-db==1.6.0`).
@@ -125,6 +129,7 @@ refresh before retrying; it does not claim the operation was rolled back.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m pytest -v
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 .\.venv\Scripts\python.exe -m scripts.check_browser
 .\.venv\Scripts\python.exe -m scripts.demo_workflow
@@ -254,7 +259,7 @@ from a preview and `replace=True` to replace a nonempty store.
 
 There is no delete operation, automatic website monitoring, semantic extraction,
 or AI decision-making in this layer. Source URLs are not a field in import
-schema version 1. See `HANDOFF.md` for the continuation and submission checklist.
+schema version 1. See [`docs/HANDOFF.md`](docs/HANDOFF.md) for the continuation and submission checklist.
 
 ## Third-party browser assets
 
