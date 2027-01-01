@@ -50,6 +50,56 @@ Starting the server never replaces existing data. For a separate project or port
 the API refuses to load it over existing items. Run one server per project file.
 The server binds only to 127.0.0.1, with one application worker.
 
+## Interactive browser demo (zero-backend / Netlify)
+
+Ripple also includes a zero-backend static browser demo that runs entirely in
+the browser without a local Python or Relate process. It reuses the exact same
+UI (`ripple/static/index.html`, `app.css`, `app.js`, and local `Cytoscape.js`)
+paired with a client-side graph engine (`ripple/static/demo-engine.js`) that
+mirrors `ripple/store.py` and `ripple/project_io.py`: dependency path tracing,
+review reasons and blocking rules, card editing, validated JSON import/export,
+and a **Reset demo** button. State is stored in `localStorage` with an automatic
+in-memory fallback when browser storage is unavailable, respects
+`prefers-reduced-motion`, and makes zero external network requests.
+
+### Build and preview locally
+
+Building the static bundle uses only the Python 3 standard library (no `pip
+install` required):
+
+```powershell
+python scripts/build_static_demo.py
+python -m http.server 8080 --directory demo-web
+```
+
+On macOS or Linux:
+
+```sh
+python3 scripts/build_static_demo.py
+python3 -m http.server 8080 --directory demo-web
+```
+
+Then open `http://127.0.0.1:8080`. The generated `demo-web/` directory is
+reproducible and gitignored.
+
+### Deploy to Netlify
+
+The repository includes [`netlify.toml`](netlify.toml) configured to build and
+publish `demo-web`:
+
+```toml
+[build]
+  command = "python3 scripts/build_static_demo.py"
+  publish = "demo-web"
+```
+
+- **Git continuous deployment:** connect the repository in Netlify. Netlify
+  reads `netlify.toml`, runs `python3 scripts/build_static_demo.py`, and
+  publishes `demo-web` automatically without installing Python backend packages.
+- **Manual / CLI deploy:** build locally with `python3 scripts/build_static_demo.py`,
+  then run `netlify deploy --prod --dir=demo-web` (or upload `demo-web/` via
+  Netlify Drop).
+
 ## Where the data lives
 
 [`examples/launch-demo.rl`](examples/launch-demo.rl) is the persistent Relate
@@ -83,11 +133,12 @@ to connect it. The graph supports pan, zoom, fit, and a review-context filter.
 Selecting either a graph node or a list/queue row opens the same item. Titles and
 content are rendered as text. All scripts/styles, including Cytoscape, are local.
 
-## Import a JSON project
+## Import and export a JSON project
 
 Click **Import JSON**, select a UTF-8 `.json` file, inspect the validation preview,
 and click **Import project**. Use **Download an example** inside the dialog or
-start from [`examples/project.json`](examples/project.json).
+start from [`examples/project.json`](examples/project.json). Click **Export JSON**
+to download the current workspace graph in the same `schema_version: 1` format.
 
 The root object has exactly these fields:
 
@@ -135,12 +186,18 @@ refresh before retrying; it does not claim the operation was rolled back.
 .\.venv\Scripts\python.exe -m scripts.demo_workflow
 ```
 
-The browser check uses installed Chrome/Edge on Windows. Elsewhere install a
-browser with `.venv\Scripts\python.exe -m playwright install chromium` first,
-or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to a compatible browser executable.
-It edits temporary stores, checks desktop/mobile flows, and retains screenshots
-and `outputs/ui-verification.json`. It blocks external requests to verify that
-the app's runtime assets are self-contained.
+The browser check and Playwright test suites (`tests/test_demo_parity.py`,
+`tests/test_demo_browser.py`, and `scripts/check_browser.py`) use installed
+Chrome/Edge on Windows. Elsewhere install a browser with
+`.venv\Scripts\python.exe -m playwright install chromium` (or
+`.venv/bin/python -m playwright install chromium`) first, or set
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE` to a compatible browser executable.
+`pytest -v` runs the Python Relate store/API/import tests together with the
+Python-vs-JS propagation parity tests and headless browser smoke tests of the
+built static demo. `scripts.check_browser` edits temporary stores, checks
+desktop/mobile flows, and retains screenshots and `outputs/ui-verification.json`.
+Both browser suites block external requests to verify that the app's runtime
+assets are self-contained.
 
 The standalone domain demonstration writes `outputs/workflow-demo.json` and a fresh
 `outputs/workflow-<id>.rl` store on each run. Existing stores are never replaced.
