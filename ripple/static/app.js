@@ -9,6 +9,9 @@ const state = {items: [], dependencies: [], queue: [], selected: null, affectedO
 let cy, toastTimer;
 let pendingImport = null, importEpoch = 0;
 const kinds = ["Source", "Assumption", "Decision", "Task"];
+const demoTransport = window.RippleDemoTransport || null;
+const prefersReducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+const scrollBehavior = () => (prefersReducedMotion() ? "auto" : "smooth");
 const findItem = id => state.items.find(item => item.id === id);
 const cardFor = id => state.queue.find(card => card.item.id === id);
 const itemName = id => findItem(id)?.title || id;
@@ -16,9 +19,12 @@ const itemUrl = id => `/api/items/${encodeURIComponent(id)}`;
 
 async function api(url, options = {}) {
   const writeHeaders = state.workspace_version && ["POST", "PATCH"].includes(options.method)
-    ? {"X-Ripple-Workspace-Version":state.workspace_version} : {};
-  const response = await fetch(url, {cache: "no-store", ...options,
-    headers: {"Content-Type": "application/json", ...writeHeaders, ...options.headers}});
+    ? {"X-Ripple-Workspace-Version": state.workspace_version} : {};
+  const headers = {"Content-Type": "application/json", ...writeHeaders, ...options.headers};
+  if (demoTransport) {
+    return demoTransport.request(url, {...options, headers});
+  }
+  const response = await fetch(url, {cache: "no-store", ...options, headers});
   let result;
   try { result = await response.json(); } catch { throw new Error("The server returned an unreadable response. Try refreshing."); }
   if (!response.ok) {
@@ -56,12 +62,18 @@ function setBusy(busy) {
       delete button.dataset.wasDisabled;
     }
   });
+  if (!busy && $("#export-project")) $("#export-project").disabled = state.items.length === 0;
 }
 
 function updateSaveIndicator() {
   const indicator = $(".local-indicator");
+  const inMemory = Boolean(demoTransport && demoTransport.getStorageMode() === "memory");
   indicator.classList.toggle("is-dirty", state.dirty && !state.busy);
-  indicator.innerHTML = '<span></span>' + (state.busy ? "Updating workspace…" : state.dirty ? "Unsaved changes" : "Saved on this device");
+  indicator.classList.toggle("is-memory", inMemory && !state.dirty && !state.busy);
+  const savedLabel = demoTransport
+    ? (inMemory ? "In-memory demo (storage unavailable)" : "Saved in this browser")
+    : "Saved on this device";
+  indicator.innerHTML = '<span></span>' + (state.busy ? "Updating workspace…" : state.dirty ? "Unsaved changes" : savedLabel);
 }
 
 async function mutate(operation, success) {
@@ -102,6 +114,7 @@ function render() {
   $("#queue-count").textContent = state.queue.length;
   $("#list-count").textContent = state.items.length;
   $("#demo-hint").hidden = !state.is_demo || !findItem("pricing");
+  if (!state.busy && $("#export-project")) $("#export-project").disabled = state.items.length === 0;
   renderItems();
   renderQueue();
   renderDetail();
@@ -241,7 +254,7 @@ function renderGraph() {
     const edges = links.map((link, i) => ({data:{id:`__ripple_edge_${i}`,source:link.dependent_id,target:link.basis_id}}));
     cy.elements().remove();
     cy.add([...nodes, ...edges]);
-    cy.layout({name:"preset", fit:true, padding:35}).run();
+    cy.layout({name:"preset", fit:true, padding:35, animate:false}).run();
   }
   cy.nodes().removeClass("pending current changed");
   state.queue.forEach(card => cy.getElementById(card.item.id).addClass("pending"));
@@ -258,7 +271,7 @@ function renderGraph() {
 
 async function selectItem(id, scroll = false) {
   if (id === state.selected) {
-    if (scroll) $(".detail-panel").scrollIntoView({behavior:"smooth",block:"start"});
+    if (scroll) $(".detail-panel").scrollIntoView({behavior: scrollBehavior(), block:"start"});
     return;
   }
   if (state.busy || (id !== state.selected && !discardDraft())) return;
@@ -267,7 +280,7 @@ async function selectItem(id, scroll = false) {
   updateSaveIndicator();
   state.trace = null;
   renderItems(); renderQueue(); renderDetail(); renderGraph(); loadHistory();
-  if (scroll || window.innerWidth < 1000) $(".detail-panel").scrollIntoView({behavior:"smooth",block:"start"});
+  if (scroll || window.innerWidth < 1000) $(".detail-panel").scrollIntoView({behavior: scrollBehavior(), block:"start"});
 }
 
 function tracePath(impactId, index) {
@@ -282,7 +295,7 @@ function tracePath(impactId, index) {
     if (index < path.length - 1) traced = traced.union(cy.edges().filter(edge => edge.source().id() === node.id && edge.target().id() === path[index + 1].id));
   });
   traced.removeClass("dimmed").addClass("traced");
-  if (window.innerWidth < 1000) $(".graph-panel").scrollIntoView({behavior:"smooth",block:"start"});
+  if (window.innerWidth < 1000) $(".graph-panel").scrollIntoView({behavior: scrollBehavior(), block:"start"});
   toast("Highlighted path · each arrow points to the item’s basis");
 }
 
@@ -309,8 +322,51 @@ $("#refresh").addEventListener("click", async () => {
 $("#fit-graph").addEventListener("click", () => { state.trace = null; renderGraph(); cy?.fit(undefined, 35); });
 $("#show-all").addEventListener("click", () => { state.affectedOnly = false; state.trace = null; renderGraph(); });
 $("#show-affected").addEventListener("click", () => { state.affectedOnly = true; state.trace = null; renderGraph(); });
-$("#queue-shortcut").addEventListener("click", () => $("#queue-section").scrollIntoView({behavior:"smooth"}));
+$("#queue-shortcut").addEventListener("click", () => $("#queue-section").scrollIntoView({behavior: scrollBehavior()}));
 $("#try-change").addEventListener("click", async () => { await selectItem("pricing"); $("#edit-form textarea")?.focus(); });
+$("#export-project")?.addEventListener("click", () => {
+  if (state.busy || !state.items.length) return;
+  try {
+    const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+    const payload = demoTransport
+      ? demoTransport.exportProject()
+      : {
+          schema_version: 1,
+          items: [...state.items].sort((a, b) => cmp(a.id, b.id)).map(({id, kind, title, content}) => ({id, kind, title, content})),
+          dependencies: [...state.dependencies]
+            .map(({dependent_id, basis_id}) => ({dependent_id, basis_id}))
+            .sort((a, b) => cmp(a.dependent_id, b.dependent_id) || cmp(a.basis_id, b.basis_id)),
+        };
+    const blob = new Blob([JSON.stringify(payload, null, 2) + "\n"], {type: "application/json"});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "ripple-project.json";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast("Project exported as ripple-project.json");
+  } catch (error) {
+    showError("Could not export the project. " + error.message);
+  }
+});
+$("#reset-demo")?.addEventListener("click", () => {
+  if (!demoTransport || state.busy || !discardDraft()) return;
+  mutate(async () => {
+    await api("/api/demo/reset", {method: "POST"});
+    state.selected = null;
+    state.lastChanged = null;
+    state.affectedOnly = false;
+    state.graphKey = "";
+    $("#search").value = "";
+  }, "Demo workspace reset to initial example");
+});
+if (demoTransport) {
+  if ($("#reset-demo")) $("#reset-demo").hidden = false;
+  if ($("#workspace-mode-label")) $("#workspace-mode-label").textContent = "Interactive browser demo";
+  if ($("#runtime-footer")) $("#runtime-footer").textContent = "Browser demo · Zero-backend client engine";
+}
 $("#new-item").addEventListener("click", () => { $("#create-error").textContent = ""; $("#create-form").reset(); $("#create-dialog").showModal(); });
 $("#close-dialog").addEventListener("click", () => $("#create-dialog").close());
 $("#cancel-create").addEventListener("click", () => $("#create-dialog").close());

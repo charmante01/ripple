@@ -24,13 +24,13 @@
 </svg>
 <header class="topbar">
   <a class="brand" href="/" aria-label="Ripple home"><span class="brand-mark"><span></span></span>ripple<span class="brand-dot">.</span></a>
-  <div class="workspace-label"><span class="workspace-icon">P</span><span>Product planning <span class="muted">/</span> <b>Local workspace</b></span></div>
+  <div class="workspace-label"><span class="workspace-icon">P</span><span>Product planning <span class="muted">/</span> <b id="workspace-mode-label">Local workspace</b></span></div>
   <span class="local-indicator"><span></span> Saved on this device</span>
 </header>
 <main>
   <section class="page-heading">
     <div><p class="eyebrow">CONTEXT THAT STAYS CONNECTED</p><h1>Give every decision a second look.</h1><p class="subtitle">When information changes, follow the ripple to what needs your attention.</p></div>
-    <div class="heading-actions"><button id="import-project" class="button secondary">Import JSON</button><button id="refresh" class="button secondary" title="Refresh workspace"><svg class="icon"><use href="#i-refresh"/></svg>Refresh</button><button id="new-item" class="button primary"><svg class="icon"><use href="#i-plus"/></svg>New item</button></div>
+    <div class="heading-actions"><button id="reset-demo" class="button secondary" hidden>Reset demo</button><button id="import-project" class="button secondary">Import JSON</button><button id="export-project" class="button secondary">Export JSON</button><button id="refresh" class="button secondary" title="Refresh workspace"><svg class="icon"><use href="#i-refresh"/></svg>Refresh</button><button id="new-item" class="button primary"><svg class="icon"><use href="#i-plus"/></svg>New item</button></div>
   </section>
   <div id="error-banner" class="error-banner" role="alert" hidden></div>
   <section class="summary-bar" aria-label="Workspace summary">
@@ -61,7 +61,7 @@
     </section>
     <aside class="panel detail-panel" aria-label="Selected item"><div id="detail"><div class="empty-state"><b>A little context goes a long way.</b><p>Select an item to explore its content and connections.</p></div></div></aside>
   </div>
-  <footer class="page-footer"><span>Ripple <span class="muted">/</span> Know what your decisions depend on.</span><span>Local-first · Powered by Relate</span></footer>
+  <footer class="page-footer"><span>Ripple <span class="muted">/</span> Know what your decisions depend on.</span><span id="runtime-footer">Local-first · Powered by Relate</span></footer>
 </main>
 <dialog id="create-dialog"><form id="create-form"><div class="dialog-heading"><div><p class="eyebrow">BUILD YOUR CONTEXT</p><h2>Add a connected item</h2></div><button type="button" class="icon-button" id="close-dialog" aria-label="Close new item dialog"><svg class="icon"><use href="#i-close"/></svg></button></div><label>Item type<select name="kind"><option>Source</option><option>Assumption</option><option>Decision</option><option>Task</option></select></label><label>Title<input name="title" required maxlength="200" placeholder="What should your team know?"></label><label>Content<textarea name="content" required maxlength="20000" rows="5" placeholder="Add the information or reasoning behind this item."></textarea></label><p id="create-error" class="inline-error" role="alert"></p><div class="dialog-footer"><button type="button" id="cancel-create" class="button secondary">Cancel</button><button type="submit" class="button primary">Create item</button></div></form></dialog>
 <dialog id="import-dialog" aria-labelledby="import-title"><form id="import-form">
